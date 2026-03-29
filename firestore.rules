@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: vehicles
+    // Fields:
+    //   - brand: string (required)
+    //   - model: string (required)
+    //   - year: number (required)
+    //   - price: number (required)
+    //   - km: number (required)
+    //   - transmission: string (required, enum)
+    //   - fuel: string (required, enum)
+    //   - vin: string (required)
+    //   - status: string (required, enum)
+    //   - isFeatured: boolean (optional)
+    //   - hp: number (optional)
+    //   - seats: number (optional)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: subscriptions
+    // Fields:
+    //   - userId: string (required)
+    //   - email: string (required)
+    //   - filters: map (required)
+    //     - brand: string (optional)
+    //     - maxPrice: number (optional)
+    //     - minYear: number (optional)
+    //     - fuel: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "acabanasobando@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidVehicle(data) {
+      return data.brand is string && data.brand.size() > 0 && data.brand.size() < 100 &&
+             data.model is string && data.model.size() > 0 && data.model.size() < 100 &&
+             data.year is number && data.year > 1900 && data.year < 2100 &&
+             data.price is number && data.price >= 0 &&
+             data.km is number && data.km >= 0 &&
+             data.transmission in ['Automática', 'Manual'] &&
+             data.fuel in ['Híbrido', 'Gasolina', 'Diesel', 'Eléctrico'] &&
+             data.vin is string && data.vin.size() > 0 &&
+             data.status in ['Disponible', 'Vendido', 'Reservado', 'Mantenimiento'];
+    }
+
+    function isValidSubscription(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() > 0 &&
+             data.filters is map &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if true; // Catalog is public
+      allow create: if isAdmin() && isValidVehicle(request.resource.data);
+      allow update: if isAdmin() && isValidVehicle(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId) && isValidSubscription(request.resource.data);
+      allow update: if isOwner(resource.data.userId) && isOwner(request.resource.data.userId) && isValidSubscription(request.resource.data);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+  }
+}

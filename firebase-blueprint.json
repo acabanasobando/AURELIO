@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A vehicle in the inventory",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": "number" },
+        "price": { "type": "number" },
+        "km": { "type": "number" },
+        "transmission": { "type": "string", "enum": ["Automática", "Manual"] },
+        "fuel": { "type": "string", "enum": ["Híbrido", "Gasolina", "Diesel", "Eléctrico"] },
+        "color": { "type": "string" },
+        "vin": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Disponible", "Vendido", "Reservado", "Mantenimiento"] },
+        "isFeatured": { "type": "boolean" },
+        "hp": { "type": "number" },
+        "seats": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brand", "model", "year", "price", "km", "transmission", "fuel", "vin", "status"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "User notification subscription for search criteria",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "brand": { "type": "string" },
+            "maxPrice": { "type": "number" },
+            "minYear": { "type": "number" },
+            "fuel": { "type": "string" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "filters", "createdAt"]
+    }
+  },
+  "firestore": {
+    "vehicles": {
+      "schema": "Vehicle",
+      "description": "Collection of vehicles available in the inventory"
+    },
+    "subscriptions": {
+      "schema": "Subscription",
+      "description": "Collection of user notification subscriptions"
+    }
+  }
+}
